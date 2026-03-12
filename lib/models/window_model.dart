@@ -174,6 +174,52 @@ class WindowModel extends ChangeNotifier {
     notifyListeners();
   }
 
+  void duplicateTab(int index) {
+    if (index >= 0 && index < _webViewTabs.length) {
+      final originalTab = _webViewTabs[index];
+      final newWebViewModel = WebViewModel(
+        url: originalTab.webViewModel.url,
+        isDesktopMode: originalTab.webViewModel.isDesktopMode,
+        isIncognitoMode: originalTab.webViewModel.isIncognitoMode,
+      );
+      addTab(WebViewTab(
+        key: GlobalKey(),
+        webViewModel: newWebViewModel,
+      ));
+    }
+  }
+
+  void closeOtherTabs(int index) {
+    if (index >= 0 && index < _webViewTabs.length) {
+      final keepTab = _webViewTabs[index];
+      for (int i = _webViewTabs.length - 1; i >= 0; i--) {
+        if (i != index) {
+          InAppWebViewController.disposeKeepAlive(_webViewTabs[i].webViewModel.keepAlive);
+        }
+      }
+      _webViewTabs.clear();
+      _webViewTabs.add(keepTab);
+      _currentTabIndex = 0;
+      keepTab.webViewModel.tabIndex = 0;
+      _currentWebViewModel.updateWithValue(keepTab.webViewModel);
+      notifyListeners();
+    }
+  }
+
+  void closeTabsToRight(int index) {
+    if (index >= 0 && index < _webViewTabs.length - 1) {
+      for (int i = _webViewTabs.length - 1; i > index; i--) {
+        InAppWebViewController.disposeKeepAlive(_webViewTabs[i].webViewModel.keepAlive);
+        _webViewTabs.removeAt(i);
+      }
+      if (_currentTabIndex > index) {
+        _currentTabIndex = index;
+        _currentWebViewModel.updateWithValue(_webViewTabs[_currentTabIndex].webViewModel);
+      }
+      notifyListeners();
+    }
+  }
+
   int getCurrentTabIndex() {
     return _currentTabIndex;
   }

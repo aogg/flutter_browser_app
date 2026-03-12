@@ -346,12 +346,42 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
                 },
               ),
               ListTile(
+                leading: const Icon(Icons.content_copy),
+                title: const Text('复制标签'),
+                onTap: () {
+                  Navigator.pop(context);
+                  if (webViewTab.webViewModel.tabIndex != null) {
+                    windowModel.duplicateTab(webViewTab.webViewModel.tabIndex!);
+                  }
+                },
+              ),
+              ListTile(
                 leading: const Icon(Icons.close),
                 title: const Text('关闭标签'),
                 onTap: () {
                   Navigator.pop(context);
                   if (webViewTab.webViewModel.tabIndex != null) {
                     windowModel.closeTab(webViewTab.webViewModel.tabIndex!);
+                  }
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.close_fullscreen),
+                title: const Text('关闭其他标签'),
+                onTap: () {
+                  Navigator.pop(context);
+                  if (webViewTab.webViewModel.tabIndex != null) {
+                    windowModel.closeOtherTabs(webViewTab.webViewModel.tabIndex!);
+                  }
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.arrow_forward),
+                title: const Text('关闭右侧标签'),
+                onTap: () {
+                  Navigator.pop(context);
+                  if (webViewTab.webViewModel.tabIndex != null) {
+                    windowModel.closeTabsToRight(webViewTab.webViewModel.tabIndex!);
                   }
                 },
               ),

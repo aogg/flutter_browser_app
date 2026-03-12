@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 
 import '../../models/window_model.dart';
 import '../../project_info_popup.dart';
+import 'vpn_settings.dart';
 
 class CrossPlatformSettings extends StatefulWidget {
   const CrossPlatformSettings({super.key});
@@ -137,6 +138,16 @@ class _CrossPlatformSettingsState extends State<CrossPlatformSettings> {
                 ),
               );
             },
+          );
+        },
+      ),
+      ListTile(
+        title: const Text("VPN Settings"),
+        trailing: const Icon(Icons.arrow_forward),
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const VpnSettingsPage()),
           );
         },
       ),

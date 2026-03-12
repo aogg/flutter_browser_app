@@ -14,6 +14,7 @@ import 'javascript_console_result.dart';
 import 'long_press_alert_dialog.dart';
 import 'models/browser_model.dart';
 import 'models/window_model.dart';
+import 'services/vpn_manager_service.dart';
 
 final webViewTabStateKey = GlobalKey<_WebViewTabState>();
 
@@ -32,6 +33,7 @@ class _WebViewTabState extends State<WebViewTab> with WidgetsBindingObserver {
   FindInteractionController? _findInteractionController;
   bool _isWindowClosed = false;
   final FocusNode _focusNode = FocusNode();
+  final _vpnManager = VpnManagerService();
 
   final TextEditingController _httpAuthUsernameController =
       TextEditingController();
@@ -181,6 +183,13 @@ class _WebViewTabState extends State<WebViewTab> with WidgetsBindingObserver {
     initialSettings.isFraudulentWebsiteWarningEnabled = true;
     initialSettings.disableLongPressContextMenuOnLinks = true;
     initialSettings.allowingReadAccessTo = WebUri('file://$WEB_ARCHIVE_DIR/');
+
+    if (_vpnManager.activeConfig != null) {
+      final proxyPort = _vpnManager.activeConfig!.localProxyPort;
+      initialSettings.proxySettings = ProxySettings(
+        proxyRules: '127.0.0.1:$proxyPort',
+      );
+    }
 
     return InAppWebView(
       keepAlive: widget.webViewModel.keepAlive,

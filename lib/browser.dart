@@ -198,12 +198,179 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
     tabs.sort((a, b) {
       if (a.webViewModel.isPinned && !b.webViewModel.isPinned) return -1;
       if (!a.webViewModel.isPinned && b.webViewModel.isPinned) return 1;
+      if (a.webViewModel.groupId != null && b.webViewModel.groupId == null) return 1;
+      if (a.webViewModel.groupId == null && b.webViewModel.groupId != null) return -1;
       return 0;
     });
     return tabs;
   }
 
+  Widget _buildGroupHeader(String groupId, WindowModel windowModel) {
+    final group = windowModel.tabGroups.firstWhere((g) => g.id == groupId);
+    return Material(
+      color: group.color.withOpacity(0.2),
+      child: ListTile(
+        leading: Icon(group.isCollapsed ? Icons.arrow_right : Icons.arrow_drop_down),
+        title: Text(group.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+        trailing: IconButton(
+          icon: const Icon(Icons.more_vert),
+          onPressed: () => _showGroupOptionsMenu(context, group, windowModel),
+        ),
+        onTap: () {
+          setState(() {
+            windowModel.toggleGroupCollapse(groupId);
+          });
+        },
+      ),
+    );
+  }
+
   Widget _buildWebViewTabsViewer() {
+    final browserModel = Provider.of<BrowserModel>(context, listen: true);
+    final windowModel = Provider.of<WindowModel>(context, listen: true);
+
+    if (windowModel.tabGroups.isEmpty) {
+      return _buildWebViewTabsViewerOriginal();
+    }
+
+    return WillPopScope(
+        onWillPop: () async {
+          browserModel.showTabScroller = false;
+          return false;
+        },
+        child: Scaffold(
+            appBar: const TabViewerAppBar(),
+            body: ListView(
+              children: _buildGroupedTabList(windowModel, browserModel),
+            )));
+  }
+
+  List<Widget> _buildGroupedTabList(WindowModel windowModel, BrowserModel browserModel) {
+    final widgets = <Widget>[];
+    final ungroupedTabs = <WebViewTab>[];
+
+    for (var tab in windowModel.webViewTabs) {
+      if (tab.webViewModel.groupId == null) {
+        ungroupedTabs.add(tab);
+      }
+    }
+
+    for (var tab in ungroupedTabs) {
+      widgets.add(_buildTabCard(tab, windowModel, browserModel));
+    }
+
+    for (var group in windowModel.tabGroups) {
+      widgets.add(_buildGroupHeader(group.id, windowModel));
+
+      if (!group.isCollapsed) {
+        final groupTabs = windowModel.webViewTabs
+            .where((tab) => tab.webViewModel.groupId == group.id)
+            .toList();
+
+        for (var tab in groupTabs) {
+          widgets.add(_buildTabCard(tab, windowModel, browserModel));
+        }
+      }
+    }
+
+    return widgets;
+  }
+
+  Widget _buildTabCard(WebViewTab webViewTab, WindowModel windowModel, BrowserModel browserModel) {
+    var screenshotData = webViewTab.webViewModel.screenshot;
+    var url = webViewTab.webViewModel.url;
+    var faviconUrl = webViewTab.webViewModel.favicon != null
+        ? webViewTab.webViewModel.favicon!.url
+        : (url != null && ["http", "https"].contains(url.scheme)
+            ? Uri.parse("${url.origin}/favicon.ico")
+            : null);
+
+    var isCurrentTab = windowModel.getCurrentTabIndex() == webViewTab.webViewModel.tabIndex;
+
+    return Card(
+      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          GestureDetector(
+            onTap: () {
+              browserModel.showTabScroller = false;
+              if (webViewTab.webViewModel.tabIndex != null) {
+                windowModel.showTab(webViewTab.webViewModel.tabIndex!);
+              }
+            },
+            onLongPress: () {
+              _showTabOptionsMenu(context, webViewTab, windowModel);
+            },
+            child: Material(
+              color: isCurrentTab
+                  ? Colors.blue
+                  : (webViewTab.webViewModel.isIncognitoMode
+                      ? Colors.black
+                      : Colors.white),
+              child: ListTile(
+                leading: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (webViewTab.webViewModel.isPinned)
+                      const Icon(Icons.push_pin, size: 16),
+                    CustomImage(url: faviconUrl, maxWidth: 30.0, height: 30.0)
+                  ],
+                ),
+                title: Text(
+                    webViewTab.webViewModel.title ??
+                        webViewTab.webViewModel.url?.toString() ??
+                        "",
+                    maxLines: 2,
+                    style: TextStyle(
+                      color: webViewTab.webViewModel.isIncognitoMode || isCurrentTab
+                          ? Colors.white
+                          : Colors.black,
+                    ),
+                    overflow: TextOverflow.ellipsis),
+                subtitle: Text(webViewTab.webViewModel.url?.toString() ?? "",
+                    style: TextStyle(
+                      color: webViewTab.webViewModel.isIncognitoMode || isCurrentTab
+                          ? Colors.white60
+                          : Colors.black54,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis),
+                trailing: IconButton(
+                  icon: Icon(
+                    Icons.close,
+                    size: 20.0,
+                    color: webViewTab.webViewModel.isIncognitoMode || isCurrentTab
+                        ? Colors.white60
+                        : Colors.black54,
+                  ),
+                  onPressed: () {
+                    setState(() {
+                      if (webViewTab.webViewModel.tabIndex != null) {
+                        windowModel.closeTab(webViewTab.webViewModel.tabIndex!);
+                        if (windowModel.webViewTabs.isEmpty) {
+                          browserModel.showTabScroller = false;
+                        }
+                      }
+                    });
+                  },
+                ),
+              ),
+            ),
+          ),
+          if (screenshotData != null)
+            Container(
+              height: 150,
+              decoration: const BoxDecoration(color: Colors.white),
+              width: double.infinity,
+              child: Image.memory(screenshotData, fit: BoxFit.cover),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildWebViewTabsViewerOriginal() {
     final browserModel = Provider.of<BrowserModel>(context, listen: true);
     final windowModel = Provider.of<WindowModel>(context, listen: true);
 
@@ -385,6 +552,81 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
                   }
                 },
               ),
+              if (windowModel.tabGroups.isNotEmpty)
+                ListTile(
+                  leading: const Icon(Icons.folder),
+                  title: const Text('添加到分组'),
+                  onTap: () {
+                    Navigator.pop(context);
+                    _showMoveToGroupDialog(context, webViewTab, windowModel);
+                  },
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showGroupOptionsMenu(BuildContext context, group, WindowModel windowModel) {
+    showModalBottomSheet(
+      context: context,
+      builder: (BuildContext context) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.delete),
+                title: const Text('删除分组'),
+                onTap: () {
+                  Navigator.pop(context);
+                  setState(() {
+                    windowModel.deleteGroup(group.id);
+                  });
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  void _showMoveToGroupDialog(BuildContext context, WebViewTab webViewTab, WindowModel windowModel) {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('选择分组'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                title: const Text('无分组'),
+                onTap: () {
+                  Navigator.pop(context);
+                  if (webViewTab.webViewModel.tabIndex != null) {
+                    setState(() {
+                      windowModel.moveTabToGroup(webViewTab.webViewModel.tabIndex!, null);
+                    });
+                  }
+                },
+              ),
+              ...windowModel.tabGroups.map((group) {
+                return ListTile(
+                  leading: Icon(Icons.circle, color: group.color, size: 16),
+                  title: Text(group.name),
+                  onTap: () {
+                    Navigator.pop(context);
+                    if (webViewTab.webViewModel.tabIndex != null) {
+                      setState(() {
+                        windowModel.moveTabToGroup(webViewTab.webViewModel.tabIndex!, group.id);
+                      });
+                    }
+                  },
+                );
+              }).toList(),
             ],
           ),
         );

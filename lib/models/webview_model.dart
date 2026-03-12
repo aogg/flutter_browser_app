@@ -14,6 +14,7 @@ class WebViewModel extends ChangeNotifier {
   late bool _isDesktopMode;
   late bool _isIncognitoMode;
   late bool _isPinned;
+  String? _groupId;
   late List<Widget> _javaScriptConsoleResults;
   late List<String> _javaScriptConsoleHistory;
   late List<LoadedResource> _loadedResources;
@@ -40,6 +41,7 @@ class WebViewModel extends ChangeNotifier {
       bool isDesktopMode = false,
       bool isIncognitoMode = false,
       bool isPinned = false,
+      String? groupId,
       List<Widget>? javaScriptConsoleResults,
       List<String>? javaScriptConsoleHistory,
       List<LoadedResource>? loadedResources,
@@ -62,6 +64,7 @@ class WebViewModel extends ChangeNotifier {
         _isDesktopMode = isDesktopMode,
         _isIncognitoMode = isIncognitoMode,
         _isPinned = isPinned,
+        _groupId = groupId,
         _javaScriptConsoleResults = javaScriptConsoleResults ?? <Widget>[],
         _javaScriptConsoleHistory = javaScriptConsoleHistory ?? <String>[],
         _loadedResources = loadedResources ?? <LoadedResource>[],
@@ -150,6 +153,15 @@ class WebViewModel extends ChangeNotifier {
     }
   }
 
+  String? get groupId => _groupId;
+
+  set groupId(String? value) {
+    if (value != _groupId) {
+      _groupId = value;
+      notifyListeners();
+    }
+  }
+
   DateTime get createdTime => _createdTime;
 
   DateTime get lastOpenedTime => _lastOpenedTime;
@@ -225,6 +237,7 @@ class WebViewModel extends ChangeNotifier {
     isDesktopMode = webViewModel.isDesktopMode;
     isIncognitoMode = webViewModel.isIncognitoMode;
     isPinned = webViewModel.isPinned;
+    groupId = webViewModel.groupId;
     setJavaScriptConsoleResults(
         webViewModel._javaScriptConsoleResults.toList());
     setJavaScriptConsoleHistory(
@@ -255,6 +268,7 @@ class WebViewModel extends ChangeNotifier {
             isDesktopMode: map["isDesktopMode"],
             isIncognitoMode: map["isIncognitoMode"],
             isPinned: map["isPinned"] ?? false,
+            groupId: map["groupId"],
             javaScriptConsoleHistory:
                 map["javaScriptConsoleHistory"]?.cast<String>(),
             isSecure: map["isSecure"],
@@ -279,6 +293,7 @@ class WebViewModel extends ChangeNotifier {
       "isDesktopMode": _isDesktopMode,
       "isIncognitoMode": _isIncognitoMode,
       "isPinned": _isPinned,
+      "groupId": _groupId,
       "javaScriptConsoleHistory": _javaScriptConsoleHistory,
       "isSecure": _isSecure,
       "settings": settings?.toMap(),

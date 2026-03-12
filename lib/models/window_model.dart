@@ -7,6 +7,7 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_browser/main.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:flutter_browser/models/webview_model.dart';
+import 'package:flutter_browser/models/tab_group.dart';
 import 'package:flutter_browser/webview_tab.dart';
 import 'package:uuid/uuid.dart';
 import 'package:collection/collection.dart';
@@ -20,6 +21,7 @@ class WindowModel extends ChangeNotifier {
   final DateTime _createdTime;
   final List<WebViewTab> _webViewTabs = [];
   final List<Map<String, dynamic>> _recentlyClosedTabs = [];
+  final List<TabGroup> _tabGroups = [];
   int _currentTabIndex = -1;
   late WebViewModel _currentWebViewModel;
   bool _shouldSave = false;
@@ -71,6 +73,9 @@ class WindowModel extends ChangeNotifier {
 
   UnmodifiableListView<Map<String, dynamic>> get recentlyClosedTabs =>
       UnmodifiableListView(_recentlyClosedTabs);
+
+  UnmodifiableListView<TabGroup> get tabGroups =>
+      UnmodifiableListView(_tabGroups);
 
   String get name => _name;
 
@@ -220,6 +225,55 @@ class WindowModel extends ChangeNotifier {
     }
   }
 
+  TabGroup createGroup(String name, Color color, List<int> tabIndices) {
+    final group = TabGroup(
+      id: 'group_${const Uuid().v4()}',
+      name: name,
+      color: color,
+    );
+    _tabGroups.add(group);
+    for (var index in tabIndices) {
+      if (index >= 0 && index < _webViewTabs.length) {
+        _webViewTabs[index].webViewModel.groupId = group.id;
+      }
+    }
+    notifyListeners();
+    return group;
+  }
+
+  void deleteGroup(String groupId) {
+    _tabGroups.removeWhere((g) => g.id == groupId);
+    for (var tab in _webViewTabs) {
+      if (tab.webViewModel.groupId == groupId) {
+        tab.webViewModel.groupId = null;
+      }
+    }
+    notifyListeners();
+  }
+
+  void renameGroup(String groupId, String newName) {
+    final group = _tabGroups.firstWhereOrNull((g) => g.id == groupId);
+    if (group != null) {
+      group.name = newName;
+      notifyListeners();
+    }
+  }
+
+  void toggleGroupCollapse(String groupId) {
+    final group = _tabGroups.firstWhereOrNull((g) => g.id == groupId);
+    if (group != null) {
+      group.isCollapsed = !group.isCollapsed;
+      notifyListeners();
+    }
+  }
+
+  void moveTabToGroup(int tabIndex, String? groupId) {
+    if (tabIndex >= 0 && tabIndex < _webViewTabs.length) {
+      _webViewTabs[tabIndex].webViewModel.groupId = groupId;
+      notifyListeners();
+    }
+  }
+
   int getCurrentTabIndex() {
     return _currentTabIndex;
   }
@@ -325,6 +379,11 @@ class WindowModel extends ChangeNotifier {
       webViewTabs.sort((a, b) =>
           a.webViewModel.tabIndex!.compareTo(b.webViewModel.tabIndex!));
 
+      List<Map<String, dynamic>> tabGroupList =
+          browserData["tabGroups"]?.cast<Map<String, dynamic>>() ?? [];
+      _tabGroups.clear();
+      _tabGroups.addAll(tabGroupList.map((e) => TabGroup.fromMap(e)!));
+
       addTabs(webViewTabs);
 
       int currentTabIndex = browserData["currentTabIndex"] ?? _currentTabIndex;
@@ -373,6 +432,7 @@ class WindowModel extends ChangeNotifier {
       "id": _id,
       "name": _name,
       "webViewTabs": _webViewTabs.map((e) => e.webViewModel.toMap()).toList(),
+      "tabGroups": _tabGroups.map((e) => e.toMap()).toList(),
       "currentTabIndex": _currentTabIndex,
       "currentWebViewModel": _currentWebViewModel.toMap(),
       "shouldSave": _shouldSave,

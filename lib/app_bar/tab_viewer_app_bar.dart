@@ -3,6 +3,7 @@ import 'package:flutter_browser/models/browser_model.dart';
 import 'package:flutter_browser/models/webview_model.dart';
 import 'package:flutter_browser/pages/settings/main.dart';
 import 'package:flutter_browser/webview_tab.dart';
+import 'package:flutter_browser/dialogs/create_group_dialog.dart';
 import 'package:flutter_font_icons/flutter_font_icons.dart';
 import 'package:flutter_inappwebview/flutter_inappwebview.dart';
 import 'package:provider/provider.dart';
@@ -115,6 +116,20 @@ class _TabViewerAppBarState extends State<TabViewerAppBar> {
                         )
                       ]),
                 );
+              case TabViewerPopupMenuActions.NEW_GROUP:
+                return CustomPopupMenuItem<String>(
+                  enabled: windowModel.webViewTabs.isNotEmpty,
+                  value: choice,
+                  child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(choice),
+                        const Icon(
+                          Icons.folder,
+                          color: Colors.black,
+                        )
+                      ]),
+                );
               case TabViewerPopupMenuActions.RECENTLY_CLOSED:
                 return CustomPopupMenuItem<String>(
                   enabled: windowModel.recentlyClosedTabs.isNotEmpty,
@@ -181,6 +196,11 @@ class _TabViewerAppBarState extends State<TabViewerAppBar> {
       case TabViewerPopupMenuActions.NEW_INCOGNITO_TAB:
         Future.delayed(const Duration(milliseconds: 300), () {
           addNewIncognitoTab();
+        });
+        break;
+      case TabViewerPopupMenuActions.NEW_GROUP:
+        Future.delayed(const Duration(milliseconds: 300), () {
+          showCreateGroupDialog();
         });
         break;
       case TabViewerPopupMenuActions.RECENTLY_CLOSED:
@@ -286,6 +306,13 @@ class _TabViewerAppBarState extends State<TabViewerAppBar> {
           ],
         );
       },
+    );
+  }
+
+  void showCreateGroupDialog() {
+    showDialog(
+      context: context,
+      builder: (BuildContext context) => const CreateGroupDialog(),
     );
   }
 }

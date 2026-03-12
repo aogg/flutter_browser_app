@@ -205,6 +205,120 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
     return tabs;
   }
 
+  Widget _buildListView() {
+    final browserModel = Provider.of<BrowserModel>(context, listen: true);
+    final windowModel = Provider.of<WindowModel>(context, listen: true);
+    final tabs = windowModel.filteredWebViewTabs;
+
+    return WillPopScope(
+        onWillPop: () async {
+          browserModel.showTabScroller = false;
+          return false;
+        },
+        child: Scaffold(
+            appBar: const TabViewerAppBar(),
+            body: ListView.builder(
+              itemCount: tabs.length,
+              itemBuilder: (context, index) {
+                final webViewTab = tabs[index];
+                var url = webViewTab.webViewModel.url;
+                var faviconUrl = webViewTab.webViewModel.favicon != null
+                    ? webViewTab.webViewModel.favicon!.url
+                    : (url != null && ["http", "https"].contains(url.scheme)
+                        ? Uri.parse("${url.origin}/favicon.ico")
+                        : null);
+                var isCurrentTab = windowModel.getCurrentTabIndex() == webViewTab.webViewModel.tabIndex;
+
+                return Card(
+                  margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  child: GestureDetector(
+                    onTap: () {
+                      browserModel.showTabScroller = false;
+                      if (webViewTab.webViewModel.tabIndex != null) {
+                        windowModel.showTab(webViewTab.webViewModel.tabIndex!);
+                      }
+                    },
+                    onLongPress: () {
+                      _showTabOptionsMenu(context, webViewTab, windowModel);
+                    },
+                    child: Material(
+                      color: isCurrentTab
+                          ? Colors.blue
+                          : (webViewTab.webViewModel.isIncognitoMode
+                              ? Colors.black
+                              : Colors.white),
+                      child: ListTile(
+                        leading: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            if (webViewTab.webViewModel.isPinned)
+                              const Icon(Icons.push_pin, size: 16),
+                            CustomImage(url: faviconUrl, maxWidth: 30.0, height: 30.0)
+                          ],
+                        ),
+                        title: Row(
+                          children: [
+                            if (webViewTab.webViewModel.isMuted)
+                              const Padding(
+                                padding: EdgeInsets.only(right: 4),
+                                child: Icon(Icons.volume_off, size: 16),
+                              )
+                            else if (webViewTab.webViewModel.isPlayingAudio)
+                              const Padding(
+                                padding: EdgeInsets.only(right: 4),
+                                child: Icon(Icons.volume_up, size: 16),
+                              ),
+                            Expanded(
+                              child: Text(
+                                webViewTab.webViewModel.title ??
+                                    webViewTab.webViewModel.url?.toString() ??
+                                    "",
+                                maxLines: 1,
+                                style: TextStyle(
+                                  color: webViewTab.webViewModel.isIncognitoMode || isCurrentTab
+                                      ? Colors.white
+                                      : Colors.black,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                        subtitle: Text(webViewTab.webViewModel.url?.toString() ?? "",
+                            style: TextStyle(
+                              color: webViewTab.webViewModel.isIncognitoMode || isCurrentTab
+                                  ? Colors.white60
+                                  : Colors.black54,
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis),
+                        trailing: IconButton(
+                          icon: Icon(
+                            Icons.close,
+                            size: 20.0,
+                            color: webViewTab.webViewModel.isIncognitoMode || isCurrentTab
+                                ? Colors.white60
+                                : Colors.black54,
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              if (webViewTab.webViewModel.tabIndex != null) {
+                                windowModel.closeTab(webViewTab.webViewModel.tabIndex!);
+                                if (windowModel.webViewTabs.isEmpty) {
+                                  browserModel.showTabScroller = false;
+                                }
+                              }
+                            });
+                          },
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              },
+            )));
+  }
+
   Widget _buildGroupHeader(String groupId, WindowModel windowModel) {
     final group = windowModel.tabGroups.firstWhere((g) => g.id == groupId);
     return Material(
@@ -228,6 +342,10 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
   Widget _buildWebViewTabsViewer() {
     final browserModel = Provider.of<BrowserModel>(context, listen: true);
     final windowModel = Provider.of<WindowModel>(context, listen: true);
+
+    if (windowModel.viewMode == 'list') {
+      return _buildListView();
+    }
 
     if (windowModel.tabGroups.isEmpty || windowModel.isSearching) {
       return _buildWebViewTabsViewerOriginal();

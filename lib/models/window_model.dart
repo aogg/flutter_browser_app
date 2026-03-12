@@ -28,6 +28,7 @@ class WindowModel extends ChangeNotifier {
   bool _showTabScroller = false;
   String _searchQuery = '';
   bool _isSearching = false;
+  String _viewMode = 'grid'; // 'grid' or 'list'
 
   bool get showTabScroller => _showTabScroller;
 
@@ -55,6 +56,15 @@ class WindowModel extends ChangeNotifier {
       if (!value) {
         _searchQuery = '';
       }
+      notifyListeners();
+    }
+  }
+
+  String get viewMode => _viewMode;
+
+  set viewMode(String value) {
+    if (value != _viewMode) {
+      _viewMode = value;
       notifyListeners();
     }
   }

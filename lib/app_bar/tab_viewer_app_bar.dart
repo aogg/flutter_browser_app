@@ -93,6 +93,12 @@ class _TabViewerAppBarState extends State<TabViewerAppBar> {
 
     return <Widget>[
       IconButton(
+        icon: Icon(windowModel.viewMode == 'grid' ? Icons.view_list : Icons.grid_view),
+        onPressed: () {
+          windowModel.viewMode = windowModel.viewMode == 'grid' ? 'list' : 'grid';
+        },
+      ),
+      IconButton(
         icon: const Icon(Icons.search),
         onPressed: () {
           windowModel.isSearching = true;

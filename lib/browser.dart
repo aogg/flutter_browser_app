@@ -337,17 +337,34 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
                     CustomImage(url: faviconUrl, maxWidth: 30.0, height: 30.0)
                   ],
                 ),
-                title: Text(
-                    webViewTab.webViewModel.title ??
-                        webViewTab.webViewModel.url?.toString() ??
-                        "",
-                    maxLines: 2,
-                    style: TextStyle(
-                      color: webViewTab.webViewModel.isIncognitoMode || isCurrentTab
-                          ? Colors.white
-                          : Colors.black,
+                title: Row(
+                  children: [
+                    if (webViewTab.webViewModel.isMuted)
+                      const Padding(
+                        padding: EdgeInsets.only(right: 4),
+                        child: Icon(Icons.volume_off, size: 16),
+                      )
+                    else if (webViewTab.webViewModel.isPlayingAudio)
+                      const Padding(
+                        padding: EdgeInsets.only(right: 4),
+                        child: Icon(Icons.volume_up, size: 16),
+                      ),
+                    Expanded(
+                      child: Text(
+                        webViewTab.webViewModel.title ??
+                            webViewTab.webViewModel.url?.toString() ??
+                            "",
+                        maxLines: 2,
+                        style: TextStyle(
+                          color: webViewTab.webViewModel.isIncognitoMode || isCurrentTab
+                              ? Colors.white
+                              : Colors.black,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                    overflow: TextOverflow.ellipsis),
+                  ],
+                ),
                 subtitle: Text(webViewTab.webViewModel.url?.toString() ?? "",
                     style: TextStyle(
                       color: webViewTab.webViewModel.isIncognitoMode || isCurrentTab
@@ -456,18 +473,35 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
                                   url: faviconUrl, maxWidth: 30.0, height: 30.0)
                             ],
                           ),
-                        title: Text(
-                            webViewTab.webViewModel.title ??
-                                webViewTab.webViewModel.url?.toString() ??
-                                "",
-                            maxLines: 2,
-                            style: TextStyle(
-                              color: webViewTab.webViewModel.isIncognitoMode ||
-                                      isCurrentTab
-                                  ? Colors.white
-                                  : Colors.black,
+                        title: Row(
+                          children: [
+                            if (webViewTab.webViewModel.isMuted)
+                              const Padding(
+                                padding: EdgeInsets.only(right: 4),
+                                child: Icon(Icons.volume_off, size: 16),
+                              )
+                            else if (webViewTab.webViewModel.isPlayingAudio)
+                              const Padding(
+                                padding: EdgeInsets.only(right: 4),
+                                child: Icon(Icons.volume_up, size: 16),
+                              ),
+                            Expanded(
+                              child: Text(
+                                webViewTab.webViewModel.title ??
+                                    webViewTab.webViewModel.url?.toString() ??
+                                    "",
+                                maxLines: 2,
+                                style: TextStyle(
+                                  color: webViewTab.webViewModel.isIncognitoMode ||
+                                          isCurrentTab
+                                      ? Colors.white
+                                      : Colors.black,
+                                ),
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ),
-                            overflow: TextOverflow.ellipsis),
+                          ],
+                        ),
                         subtitle:
                             Text(webViewTab.webViewModel.url?.toString() ?? "",
                                 style: TextStyle(
@@ -540,6 +574,16 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
                 onTap: () {
                   setState(() {
                     webViewTab.webViewModel.isPinned = !webViewTab.webViewModel.isPinned;
+                  });
+                  Navigator.pop(context);
+                },
+              ),
+              ListTile(
+                leading: Icon(webViewTab.webViewModel.isMuted ? Icons.volume_up : Icons.volume_off),
+                title: Text(webViewTab.webViewModel.isMuted ? '取消静音' : '静音标签'),
+                onTap: () {
+                  setState(() {
+                    webViewTab.webViewModel.toggleMute();
                   });
                   Navigator.pop(context);
                 },

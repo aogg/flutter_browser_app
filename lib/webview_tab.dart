@@ -241,6 +241,8 @@ class _WebViewTabState extends State<WebViewTab> with WidgetsBindingObserver {
         widget.webViewModel.favicon = null;
         widget.webViewModel.loaded = true;
 
+        _detectAudioPlayback(controller);
+
         var sslCertificateFuture = controller.getCertificate();
         var titleFuture = controller.getTitle();
         var faviconsFuture = controller.getFavicons();
@@ -588,5 +590,22 @@ class _WebViewTabState extends State<WebViewTab> with WidgetsBindingObserver {
 
   void onHideTab() async {
     pause();
+  }
+
+  void _detectAudioPlayback(InAppWebViewController controller) async {
+    try {
+      final result = await controller.evaluateJavascript(source: """
+        (function() {
+          var audios = document.querySelectorAll('audio, video');
+          for (var i = 0; i < audios.length; i++) {
+            if (!audios[i].paused) return true;
+          }
+          return false;
+        })();
+      """);
+      widget.webViewModel.isPlayingAudio = result == true;
+    } catch (e) {
+      widget.webViewModel.isPlayingAudio = false;
+    }
   }
 }

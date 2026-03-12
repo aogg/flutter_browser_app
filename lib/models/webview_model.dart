@@ -19,6 +19,8 @@ class WebViewModel extends ChangeNotifier {
   late List<String> _javaScriptConsoleHistory;
   late List<LoadedResource> _loadedResources;
   late bool _isSecure;
+  late bool _isMuted;
+  late bool _isPlayingAudio;
   int? windowId;
   InAppWebViewSettings? settings;
   InAppWebViewController? webViewController;
@@ -46,6 +48,8 @@ class WebViewModel extends ChangeNotifier {
       List<String>? javaScriptConsoleHistory,
       List<LoadedResource>? loadedResources,
       bool isSecure = false,
+      bool isMuted = false,
+      bool isPlayingAudio = false,
       DateTime? createdTime,
       DateTime? lastOpenedTime,
       this.windowId,
@@ -68,7 +72,9 @@ class WebViewModel extends ChangeNotifier {
         _javaScriptConsoleResults = javaScriptConsoleResults ?? <Widget>[],
         _javaScriptConsoleHistory = javaScriptConsoleHistory ?? <String>[],
         _loadedResources = loadedResources ?? <LoadedResource>[],
-        _isSecure = isSecure {
+        _isSecure = isSecure,
+        _isMuted = isMuted,
+        _isPlayingAudio = isPlayingAudio {
     settings = settings ?? InAppWebViewSettings();
   }
 
@@ -227,6 +233,33 @@ class WebViewModel extends ChangeNotifier {
     }
   }
 
+  bool get isMuted => _isMuted;
+
+  set isMuted(bool value) {
+    if (value != _isMuted) {
+      _isMuted = value;
+      notifyListeners();
+    }
+  }
+
+  bool get isPlayingAudio => _isPlayingAudio;
+
+  set isPlayingAudio(bool value) {
+    if (value != _isPlayingAudio) {
+      _isPlayingAudio = value;
+      notifyListeners();
+    }
+  }
+
+  void toggleMute() {
+    isMuted = !isMuted;
+    webViewController?.evaluateJavascript(source: """
+      document.querySelectorAll('video, audio').forEach(function(media) {
+        media.muted = $isMuted;
+      });
+    """);
+  }
+
   void updateWithValue(WebViewModel webViewModel) {
     tabIndex = webViewModel.tabIndex;
     url = webViewModel.url;
@@ -238,6 +271,8 @@ class WebViewModel extends ChangeNotifier {
     isIncognitoMode = webViewModel.isIncognitoMode;
     isPinned = webViewModel.isPinned;
     groupId = webViewModel.groupId;
+    isMuted = webViewModel.isMuted;
+    isPlayingAudio = webViewModel.isPlayingAudio;
     setJavaScriptConsoleResults(
         webViewModel._javaScriptConsoleResults.toList());
     setJavaScriptConsoleHistory(
@@ -269,6 +304,8 @@ class WebViewModel extends ChangeNotifier {
             isIncognitoMode: map["isIncognitoMode"],
             isPinned: map["isPinned"] ?? false,
             groupId: map["groupId"],
+            isMuted: map["isMuted"] ?? false,
+            isPlayingAudio: map["isPlayingAudio"] ?? false,
             javaScriptConsoleHistory:
                 map["javaScriptConsoleHistory"]?.cast<String>(),
             isSecure: map["isSecure"],
@@ -294,6 +331,8 @@ class WebViewModel extends ChangeNotifier {
       "isIncognitoMode": _isIncognitoMode,
       "isPinned": _isPinned,
       "groupId": _groupId,
+      "isMuted": _isMuted,
+      "isPlayingAudio": _isPlayingAudio,
       "javaScriptConsoleHistory": _javaScriptConsoleHistory,
       "isSecure": _isSecure,
       "settings": settings?.toMap(),

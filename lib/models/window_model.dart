@@ -319,6 +319,30 @@ class WindowModel extends ChangeNotifier {
     }
   }
 
+  void reorderTab(int oldIndex, int newIndex) {
+    if (oldIndex < 0 || oldIndex >= _webViewTabs.length ||
+        newIndex < 0 || newIndex >= _webViewTabs.length) {
+      return;
+    }
+
+    final tab = _webViewTabs.removeAt(oldIndex);
+    _webViewTabs.insert(newIndex, tab);
+
+    for (int i = 0; i < _webViewTabs.length; i++) {
+      _webViewTabs[i].webViewModel.tabIndex = i;
+    }
+
+    if (_currentTabIndex == oldIndex) {
+      _currentTabIndex = newIndex;
+    } else if (oldIndex < _currentTabIndex && newIndex >= _currentTabIndex) {
+      _currentTabIndex--;
+    } else if (oldIndex > _currentTabIndex && newIndex <= _currentTabIndex) {
+      _currentTabIndex++;
+    }
+
+    notifyListeners();
+  }
+
   int getCurrentTabIndex() {
     return _currentTabIndex;
   }

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 // import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
@@ -321,21 +322,30 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
 
   Widget _buildGroupHeader(String groupId, WindowModel windowModel) {
     final group = windowModel.tabGroups.firstWhere((g) => g.id == groupId);
-    return Material(
-      color: group.color.withOpacity(0.2),
-      child: ListTile(
-        leading: Icon(group.isCollapsed ? Icons.arrow_right : Icons.arrow_drop_down),
-        title: Text(group.name, style: const TextStyle(fontWeight: FontWeight.bold)),
-        trailing: IconButton(
-          icon: const Icon(Icons.more_vert),
-          onPressed: () => _showGroupOptionsMenu(context, group, windowModel),
-        ),
-        onTap: () {
-          setState(() {
-            windowModel.toggleGroupCollapse(groupId);
-          });
-        },
-      ),
+    return DragTarget<int>(
+      onAccept: (tabIndex) {
+        windowModel.moveTabToGroup(tabIndex, groupId);
+      },
+      builder: (context, candidateData, rejectedData) {
+        return Material(
+          color: candidateData.isNotEmpty
+              ? group.color.withOpacity(0.5)
+              : group.color.withOpacity(0.2),
+          child: ListTile(
+            leading: Icon(group.isCollapsed ? Icons.arrow_right : Icons.arrow_drop_down),
+            title: Text(group.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+            trailing: IconButton(
+              icon: const Icon(Icons.more_vert),
+              onPressed: () => _showGroupOptionsMenu(context, group, windowModel),
+            ),
+            onTap: () {
+              setState(() {
+                windowModel.toggleGroupCollapse(groupId);
+              });
+            },
+          ),
+        );
+      },
     );
   }
 
@@ -424,104 +434,144 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
             : null);
 
     var isCurrentTab = windowModel.getCurrentTabIndex() == webViewTab.webViewModel.tabIndex;
+    final tabIndex = webViewTab.webViewModel.tabIndex!;
 
-    return Card(
-      margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          GestureDetector(
-            onTap: () {
-              browserModel.showTabScroller = false;
-              if (webViewTab.webViewModel.tabIndex != null) {
-                windowModel.showTab(webViewTab.webViewModel.tabIndex!);
-              }
-            },
-            onLongPress: () {
-              _showTabOptionsMenu(context, webViewTab, windowModel);
-            },
-            child: Material(
-              color: isCurrentTab
-                  ? Colors.blue
-                  : (webViewTab.webViewModel.isIncognitoMode
-                      ? Colors.black
-                      : Colors.white),
-              child: ListTile(
-                leading: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (webViewTab.webViewModel.isPinned)
-                      const Icon(Icons.push_pin, size: 16),
-                    CustomImage(url: faviconUrl, maxWidth: 30.0, height: 30.0)
-                  ],
-                ),
-                title: Row(
-                  children: [
-                    if (webViewTab.webViewModel.isMuted)
-                      const Padding(
-                        padding: EdgeInsets.only(right: 4),
-                        child: Icon(Icons.volume_off, size: 16),
-                      )
-                    else if (webViewTab.webViewModel.isPlayingAudio)
-                      const Padding(
-                        padding: EdgeInsets.only(right: 4),
-                        child: Icon(Icons.volume_up, size: 16),
-                      ),
-                    Expanded(
-                      child: Text(
-                        webViewTab.webViewModel.title ??
-                            webViewTab.webViewModel.url?.toString() ??
-                            "",
-                        maxLines: 2,
-                        style: TextStyle(
-                          color: webViewTab.webViewModel.isIncognitoMode || isCurrentTab
-                              ? Colors.white
-                              : Colors.black,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
+    return LongPressDraggable<int>(
+      data: tabIndex,
+      feedback: Material(
+        elevation: 8,
+        child: Opacity(
+          opacity: 0.7,
+          child: SizedBox(
+            width: MediaQuery.of(context).size.width - 16,
+            child: _buildTabCardContent(webViewTab, windowModel, browserModel, isCurrentTab, url, faviconUrl, screenshotData),
+          ),
+        ),
+      ),
+      childWhenDragging: Opacity(
+        opacity: 0.3,
+        child: Card(
+          margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          child: Container(height: 80),
+        ),
+      ),
+      child: DragTarget<int>(
+        onAccept: (draggedIndex) {
+          windowModel.reorderTab(draggedIndex, tabIndex);
+        },
+        builder: (context, candidateData, rejectedData) {
+          return Container(
+            decoration: candidateData.isNotEmpty
+                ? BoxDecoration(
+                    border: Border.all(color: Colors.blue, width: 2),
+                    borderRadius: BorderRadius.circular(4),
+                  )
+                : null,
+            child: Card(
+              margin: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: _buildTabCardContent(webViewTab, windowModel, browserModel, isCurrentTab, url, faviconUrl, screenshotData),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildTabCardContent(WebViewTab webViewTab, WindowModel windowModel, BrowserModel browserModel, bool isCurrentTab, WebUri? url, Uri? faviconUrl, Uint8List? screenshotData) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        GestureDetector(
+          onTap: () {
+            browserModel.showTabScroller = false;
+            if (webViewTab.webViewModel.tabIndex != null) {
+              windowModel.showTab(webViewTab.webViewModel.tabIndex!);
+            }
+          },
+          onLongPress: () {
+            _showTabOptionsMenu(context, webViewTab, windowModel);
+          },
+          child: Material(
+            color: isCurrentTab
+                ? Colors.blue
+                : (webViewTab.webViewModel.isIncognitoMode
+                    ? Colors.black
+                    : Colors.white),
+            child: ListTile(
+              leading: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  if (webViewTab.webViewModel.isPinned)
+                    const Icon(Icons.push_pin, size: 16),
+                  CustomImage(url: faviconUrl, maxWidth: 30.0, height: 30.0)
+                ],
+              ),
+              title: Row(
+                children: [
+                  if (webViewTab.webViewModel.isMuted)
+                    const Padding(
+                      padding: EdgeInsets.only(right: 4),
+                      child: Icon(Icons.volume_off, size: 16),
+                    )
+                  else if (webViewTab.webViewModel.isPlayingAudio)
+                    const Padding(
+                      padding: EdgeInsets.only(right: 4),
+                      child: Icon(Icons.volume_up, size: 16),
                     ),
-                  ],
-                ),
-                subtitle: Text(webViewTab.webViewModel.url?.toString() ?? "",
-                    style: TextStyle(
-                      color: webViewTab.webViewModel.isIncognitoMode || isCurrentTab
-                          ? Colors.white60
-                          : Colors.black54,
+                  Expanded(
+                    child: Text(
+                      webViewTab.webViewModel.title ??
+                          webViewTab.webViewModel.url?.toString() ??
+                          "",
+                      maxLines: 2,
+                      style: TextStyle(
+                        color: webViewTab.webViewModel.isIncognitoMode || isCurrentTab
+                            ? Colors.white
+                            : Colors.black,
+                      ),
+                      overflow: TextOverflow.ellipsis,
                     ),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis),
-                trailing: IconButton(
-                  icon: Icon(
-                    Icons.close,
-                    size: 20.0,
+                  ),
+                ],
+              ),
+              subtitle: Text(webViewTab.webViewModel.url?.toString() ?? "",
+                  style: TextStyle(
                     color: webViewTab.webViewModel.isIncognitoMode || isCurrentTab
                         ? Colors.white60
                         : Colors.black54,
                   ),
-                  onPressed: () {
-                    setState(() {
-                      if (webViewTab.webViewModel.tabIndex != null) {
-                        windowModel.closeTab(webViewTab.webViewModel.tabIndex!);
-                        if (windowModel.webViewTabs.isEmpty) {
-                          browserModel.showTabScroller = false;
-                        }
-                      }
-                    });
-                  },
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis),
+              trailing: IconButton(
+                icon: Icon(
+                  Icons.close,
+                  size: 20.0,
+                  color: webViewTab.webViewModel.isIncognitoMode || isCurrentTab
+                      ? Colors.white60
+                      : Colors.black54,
                 ),
+                onPressed: () {
+                  setState(() {
+                    if (webViewTab.webViewModel.tabIndex != null) {
+                      windowModel.closeTab(webViewTab.webViewModel.tabIndex!);
+                      if (windowModel.webViewTabs.isEmpty) {
+                        browserModel.showTabScroller = false;
+                      }
+                    }
+                  });
+                },
               ),
             ),
           ),
-          if (screenshotData != null)
-            Container(
-              height: 150,
-              decoration: const BoxDecoration(color: Colors.white),
-              width: double.infinity,
-              child: Image.memory(screenshotData, fit: BoxFit.cover),
-            ),
-        ],
-      ),
+        ),
+        if (screenshotData != null)
+          Container(
+            height: 150,
+            decoration: const BoxDecoration(color: Colors.white),
+            width: double.infinity,
+            child: Image.memory(screenshotData, fit: BoxFit.cover),
+          ),
+      ],
     );
   }
 

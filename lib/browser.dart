@@ -194,7 +194,7 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
   }
 
   List<WebViewTab> _buildSortedTabList(WindowModel windowModel) {
-    final tabs = windowModel.webViewTabs.toList();
+    final tabs = windowModel.filteredWebViewTabs.toList();
     tabs.sort((a, b) {
       if (a.webViewModel.isPinned && !b.webViewModel.isPinned) return -1;
       if (!a.webViewModel.isPinned && b.webViewModel.isPinned) return 1;
@@ -229,7 +229,7 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
     final browserModel = Provider.of<BrowserModel>(context, listen: true);
     final windowModel = Provider.of<WindowModel>(context, listen: true);
 
-    if (windowModel.tabGroups.isEmpty) {
+    if (windowModel.tabGroups.isEmpty || windowModel.isSearching) {
       return _buildWebViewTabsViewerOriginal();
     }
 
@@ -248,8 +248,16 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
   List<Widget> _buildGroupedTabList(WindowModel windowModel, BrowserModel browserModel) {
     final widgets = <Widget>[];
     final ungroupedTabs = <WebViewTab>[];
+    final tabs = windowModel.filteredWebViewTabs;
 
-    for (var tab in windowModel.webViewTabs) {
+    if (windowModel.isSearching && tabs.isNotEmpty) {
+      widgets.add(Padding(
+        padding: const EdgeInsets.all(8.0),
+        child: Text('搜索结果 (${tabs.length})', style: const TextStyle(fontWeight: FontWeight.bold)),
+      ));
+    }
+
+    for (var tab in tabs) {
       if (tab.webViewModel.groupId == null) {
         ungroupedTabs.add(tab);
       }
@@ -259,11 +267,23 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
       widgets.add(_buildTabCard(tab, windowModel, browserModel));
     }
 
-    for (var group in windowModel.tabGroups) {
-      widgets.add(_buildGroupHeader(group.id, windowModel));
+    if (!windowModel.isSearching) {
+      for (var group in windowModel.tabGroups) {
+        widgets.add(_buildGroupHeader(group.id, windowModel));
 
-      if (!group.isCollapsed) {
-        final groupTabs = windowModel.webViewTabs
+        if (!group.isCollapsed) {
+          final groupTabs = tabs
+              .where((tab) => tab.webViewModel.groupId == group.id)
+              .toList();
+
+          for (var tab in groupTabs) {
+            widgets.add(_buildTabCard(tab, windowModel, browserModel));
+          }
+        }
+      }
+    } else {
+      for (var group in windowModel.tabGroups) {
+        final groupTabs = tabs
             .where((tab) => tab.webViewModel.groupId == group.id)
             .toList();
 
@@ -373,6 +393,7 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
   Widget _buildWebViewTabsViewerOriginal() {
     final browserModel = Provider.of<BrowserModel>(context, listen: true);
     final windowModel = Provider.of<WindowModel>(context, listen: true);
+    final tabs = windowModel.filteredWebViewTabs;
 
     return WillPopScope(
         onWillPop: () async {
@@ -381,9 +402,17 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
         },
         child: Scaffold(
             appBar: const TabViewerAppBar(),
-            body: TabViewer(
-              currentIndex: windowModel.getCurrentTabIndex(),
-              children: _buildSortedTabList(windowModel).map((webViewTab) {
+            body: Column(
+              children: [
+                if (windowModel.isSearching && tabs.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.all(8.0),
+                    child: Text('搜索结果 (${tabs.length})', style: const TextStyle(fontWeight: FontWeight.bold)),
+                  ),
+                Expanded(
+                  child: TabViewer(
+                    currentIndex: windowModel.getCurrentTabIndex(),
+                    children: _buildSortedTabList(windowModel).map((webViewTab) {
                 webViewTabStateKey.currentState?.pause();
                 var screenshotData = webViewTab.webViewModel.screenshot;
                 Widget screenshotImage = Container(
@@ -491,6 +520,9 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
                 browserModel.showTabScroller = false;
                 windowModel.showTab(index);
               },
+            ),
+                ),
+              ],
             )));
   }
 

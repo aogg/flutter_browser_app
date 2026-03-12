@@ -26,6 +26,8 @@ class WindowModel extends ChangeNotifier {
   late WebViewModel _currentWebViewModel;
   bool _shouldSave = false;
   bool _showTabScroller = false;
+  String _searchQuery = '';
+  bool _isSearching = false;
 
   bool get showTabScroller => _showTabScroller;
 
@@ -34,6 +36,39 @@ class WindowModel extends ChangeNotifier {
       _showTabScroller = value;
       notifyListeners();
     }
+  }
+
+  String get searchQuery => _searchQuery;
+
+  set searchQuery(String value) {
+    if (value != _searchQuery) {
+      _searchQuery = value;
+      notifyListeners();
+    }
+  }
+
+  bool get isSearching => _isSearching;
+
+  set isSearching(bool value) {
+    if (value != _isSearching) {
+      _isSearching = value;
+      if (!value) {
+        _searchQuery = '';
+      }
+      notifyListeners();
+    }
+  }
+
+  List<WebViewTab> get filteredWebViewTabs {
+    if (_searchQuery.isEmpty) {
+      return _webViewTabs;
+    }
+    final query = _searchQuery.toLowerCase();
+    return _webViewTabs.where((tab) {
+      final title = tab.webViewModel.title?.toLowerCase() ?? '';
+      final url = tab.webViewModel.url?.toString().toLowerCase() ?? '';
+      return title.contains(query) || url.contains(query);
+    }).toList();
   }
 
   bool get shouldSave => _shouldSave;

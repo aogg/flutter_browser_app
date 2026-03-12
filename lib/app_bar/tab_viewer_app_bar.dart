@@ -25,9 +25,51 @@ class TabViewerAppBar extends StatefulWidget implements PreferredSizeWidget {
 
 class _TabViewerAppBarState extends State<TabViewerAppBar> {
   GlobalKey tabInkWellKey = GlobalKey();
+  final TextEditingController _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final windowModel = Provider.of<WindowModel>(context, listen: true);
+
+    if (windowModel.isSearching) {
+      return AppBar(
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () {
+            windowModel.isSearching = false;
+            _searchController.clear();
+          },
+        ),
+        title: TextField(
+          controller: _searchController,
+          autofocus: true,
+          decoration: const InputDecoration(
+            hintText: '搜索标签...',
+            border: InputBorder.none,
+          ),
+          onChanged: (value) {
+            windowModel.searchQuery = value;
+          },
+        ),
+        actions: [
+          if (_searchController.text.isNotEmpty)
+            IconButton(
+              icon: const Icon(Icons.clear),
+              onPressed: () {
+                _searchController.clear();
+                windowModel.searchQuery = '';
+              },
+            ),
+        ],
+      );
+    }
+
     return AppBar(
       titleSpacing: 10.0,
       leading: _buildAddTabButton(),
@@ -50,6 +92,12 @@ class _TabViewerAppBarState extends State<TabViewerAppBar> {
     final settings = browserModel.getSettings();
 
     return <Widget>[
+      IconButton(
+        icon: const Icon(Icons.search),
+        onPressed: () {
+          windowModel.isSearching = true;
+        },
+      ),
       InkWell(
         key: tabInkWellKey,
         onTap: () {

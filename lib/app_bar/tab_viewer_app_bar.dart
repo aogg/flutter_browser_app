@@ -115,6 +115,20 @@ class _TabViewerAppBarState extends State<TabViewerAppBar> {
                         )
                       ]),
                 );
+              case TabViewerPopupMenuActions.RECENTLY_CLOSED:
+                return CustomPopupMenuItem<String>(
+                  enabled: windowModel.recentlyClosedTabs.isNotEmpty,
+                  value: choice,
+                  child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(choice),
+                        const Icon(
+                          Icons.history,
+                          color: Colors.black,
+                        )
+                      ]),
+                );
               case TabViewerPopupMenuActions.CLOSE_ALL_TABS:
                 return CustomPopupMenuItem<String>(
                   enabled: windowModel.webViewTabs.isNotEmpty,
@@ -167,6 +181,11 @@ class _TabViewerAppBarState extends State<TabViewerAppBar> {
       case TabViewerPopupMenuActions.NEW_INCOGNITO_TAB:
         Future.delayed(const Duration(milliseconds: 300), () {
           addNewIncognitoTab();
+        });
+        break;
+      case TabViewerPopupMenuActions.RECENTLY_CLOSED:
+        Future.delayed(const Duration(milliseconds: 300), () {
+          showRecentlyClosedTabs();
         });
         break;
       case TabViewerPopupMenuActions.CLOSE_ALL_TABS:
@@ -228,5 +247,45 @@ class _TabViewerAppBarState extends State<TabViewerAppBar> {
   void goToSettingsPage() {
     Navigator.push(
         context, MaterialPageRoute(builder: (context) => const SettingsPage()));
+  }
+
+  void showRecentlyClosedTabs() {
+    final windowModel = Provider.of<WindowModel>(context, listen: false);
+
+    if (windowModel.recentlyClosedTabs.isEmpty) return;
+
+    showDialog(
+      context: context,
+      builder: (BuildContext context) {
+        return AlertDialog(
+          title: const Text('Recently Closed'),
+          content: SizedBox(
+            width: double.maxFinite,
+            child: ListView.builder(
+              shrinkWrap: true,
+              itemCount: windowModel.recentlyClosedTabs.length,
+              itemBuilder: (context, index) {
+                final tab = windowModel.recentlyClosedTabs[index];
+                final title = tab['webViewModel']['title'] ?? tab['webViewModel']['url'] ?? 'Untitled';
+                return ListTile(
+                  leading: const Icon(Icons.history),
+                  title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+                  onTap: () {
+                    Navigator.pop(context);
+                    windowModel.restoreRecentlyClosedTab(index);
+                  },
+                );
+              },
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Close'),
+            ),
+          ],
+        );
+      },
+    );
   }
 }

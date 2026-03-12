@@ -19,6 +19,7 @@ class WindowModel extends ChangeNotifier {
   DateTime _updatedTime;
   final DateTime _createdTime;
   final List<WebViewTab> _webViewTabs = [];
+  final List<Map<String, dynamic>> _recentlyClosedTabs = [];
   int _currentTabIndex = -1;
   late WebViewModel _currentWebViewModel;
   bool _shouldSave = false;
@@ -68,6 +69,9 @@ class WindowModel extends ChangeNotifier {
   UnmodifiableListView<WebViewTab> get webViewTabs =>
       UnmodifiableListView(_webViewTabs);
 
+  UnmodifiableListView<Map<String, dynamic>> get recentlyClosedTabs =>
+      UnmodifiableListView(_recentlyClosedTabs);
+
   String get name => _name;
 
   set name(String value) {
@@ -103,6 +107,16 @@ class WindowModel extends ChangeNotifier {
 
   void closeTab(int index) {
     final webViewTab = _webViewTabs[index];
+
+    // Save to recently closed (max 10)
+    _recentlyClosedTabs.insert(0, {
+      'webViewModel': webViewTab.webViewModel.toMap(),
+      'closedTime': DateTime.now().toIso8601String(),
+    });
+    if (_recentlyClosedTabs.length > 10) {
+      _recentlyClosedTabs.removeLast();
+    }
+
     _webViewTabs.removeAt(index);
     InAppWebViewController.disposeKeepAlive(webViewTab.webViewModel.keepAlive);
 
@@ -132,6 +146,19 @@ class WindowModel extends ChangeNotifier {
       _currentWebViewModel.updateWithValue(webViewModel);
 
       notifyListeners();
+    }
+  }
+
+  void restoreRecentlyClosedTab(int index) {
+    if (index >= 0 && index < _recentlyClosedTabs.length) {
+      final closedTab = _recentlyClosedTabs.removeAt(index);
+      final webViewModel = WebViewModel.fromMap(closedTab['webViewModel']);
+      if (webViewModel != null) {
+        addTab(WebViewTab(
+          key: GlobalKey(),
+          webViewModel: webViewModel,
+        ));
+      }
     }
   }
 

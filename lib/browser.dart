@@ -193,6 +193,16 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
         });
   }
 
+  List<WebViewTab> _buildSortedTabList(WindowModel windowModel) {
+    final tabs = windowModel.webViewTabs.toList();
+    tabs.sort((a, b) {
+      if (a.webViewModel.isPinned && !b.webViewModel.isPinned) return -1;
+      if (!a.webViewModel.isPinned && b.webViewModel.isPinned) return 1;
+      return 0;
+    });
+    return tabs;
+  }
+
   Widget _buildWebViewTabsViewer() {
     final browserModel = Provider.of<BrowserModel>(context, listen: true);
     final windowModel = Provider.of<WindowModel>(context, listen: true);
@@ -206,7 +216,7 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
             appBar: const TabViewerAppBar(),
             body: TabViewer(
               currentIndex: windowModel.getCurrentTabIndex(),
-              children: windowModel.webViewTabs.map((webViewTab) {
+              children: _buildSortedTabList(windowModel).map((webViewTab) {
                 webViewTabStateKey.currentState?.pause();
                 var screenshotData = webViewTab.webViewModel.screenshot;
                 Widget screenshotImage = Container(
@@ -230,28 +240,26 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
                 return Column(
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
-                    Material(
-                      color: isCurrentTab
-                          ? Colors.blue
-                          : (webViewTab.webViewModel.isIncognitoMode
-                              ? Colors.black
-                              : Colors.white),
-                      child: ListTile(
-                        leading: Column(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: <Widget>[
-                            // CachedNetworkImage(
-                            //   placeholder: (context, url) =>
-                            //   url == "about:blank"
-                            //       ? Container()
-                            //       : CircularProgressIndicator(),
-                            //   imageUrl: faviconUrl,
-                            //   height: 30,
-                            // )
-                            CustomImage(
-                                url: faviconUrl, maxWidth: 30.0, height: 30.0)
-                          ],
-                        ),
+                    GestureDetector(
+                      onLongPress: () {
+                        _showTabOptionsMenu(context, webViewTab, windowModel);
+                      },
+                      child: Material(
+                        color: isCurrentTab
+                            ? Colors.blue
+                            : (webViewTab.webViewModel.isIncognitoMode
+                                ? Colors.black
+                                : Colors.white),
+                        child: ListTile(
+                          leading: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: <Widget>[
+                              if (webViewTab.webViewModel.isPinned)
+                                const Icon(Icons.push_pin, size: 16),
+                              CustomImage(
+                                  url: faviconUrl, maxWidth: 30.0, height: 30.0)
+                            ],
+                          ),
                         title: Text(
                             webViewTab.webViewModel.title ??
                                 webViewTab.webViewModel.url?.toString() ??
@@ -317,5 +325,40 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
                 windowModel.showTab(index);
               },
             )));
+  }
+
+  void _showTabOptionsMenu(BuildContext context, WebViewTab webViewTab, WindowModel windowModel) {
+    showModalBottomSheet(
+      context: context,
+      builder: (BuildContext context) {
+        return SafeArea(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: Icon(webViewTab.webViewModel.isPinned ? Icons.push_pin_outlined : Icons.push_pin),
+                title: Text(webViewTab.webViewModel.isPinned ? '取消固定标签' : '固定标签'),
+                onTap: () {
+                  setState(() {
+                    webViewTab.webViewModel.isPinned = !webViewTab.webViewModel.isPinned;
+                  });
+                  Navigator.pop(context);
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.close),
+                title: const Text('关闭标签'),
+                onTap: () {
+                  Navigator.pop(context);
+                  if (webViewTab.webViewModel.tabIndex != null) {
+                    windowModel.closeTab(webViewTab.webViewModel.tabIndex!);
+                  }
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
   }
 }

@@ -41,12 +41,12 @@ class ProxyServerService {
   }
 
   Future<void> _handleConnect(HttpRequest request) async {
-    final socket = await request.hijackConnection();
+    final socket = await request.response.detachSocket();
     final targetSocket = await Socket.connect('127.0.0.1', _sshTunnelPort!);
 
     socket.write('HTTP/1.1 200 Connection Established\r\n\r\n');
-    socket.pipe(targetSocket);
-    targetSocket.pipe(socket);
+    socket.cast<List<int>>().pipe(targetSocket);
+    targetSocket.cast<List<int>>().pipe(socket);
   }
 
   Future<void> _handleHttpRequest(HttpRequest request) async {
@@ -58,7 +58,7 @@ class ProxyServerService {
       proxyRequest.headers.add(name, values);
     });
 
-    await request.pipe(proxyRequest);
+    await request.cast<List<int>>().pipe(proxyRequest);
     final proxyResponse = await proxyRequest.close();
 
     request.response.statusCode = proxyResponse.statusCode;

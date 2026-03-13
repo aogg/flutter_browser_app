@@ -622,6 +622,12 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
                   mainAxisSize: MainAxisSize.min,
                   children: <Widget>[
                     GestureDetector(
+                      onTap: () {
+                        browserModel.showTabScroller = false;
+                        if (webViewTab.webViewModel.tabIndex != null) {
+                          windowModel.showTab(webViewTab.webViewModel.tabIndex!);
+                        }
+                      },
                       onLongPress: () {
                         _showTabOptionsMenu(context, webViewTab, windowModel);
                       },
@@ -641,8 +647,8 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
                                   url: faviconUrl, maxWidth: 30.0, height: 30.0)
                             ],
                           ),
-                        title: Row(
-                          children: [
+                          title: Row(
+                            children: [
                             if (webViewTab.webViewModel.isMuted)
                               const Padding(
                                 padding: EdgeInsets.only(right: 4),
@@ -711,6 +717,7 @@ class _BrowserState extends State<Browser> with SingleTickerProviderStateMixin {
                           ],
                         ),
                       ),
+                    ),
                     ),
                     Expanded(
                       child: screenshotImage,

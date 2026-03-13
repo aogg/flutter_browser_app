@@ -184,12 +184,12 @@ class _WebViewTabState extends State<WebViewTab> with WidgetsBindingObserver {
     initialSettings.disableLongPressContextMenuOnLinks = true;
     initialSettings.allowingReadAccessTo = WebUri('file://$WEB_ARCHIVE_DIR/');
 
-    if (_vpnManager.activeConfig != null) {
-      final proxyPort = _vpnManager.activeConfig!.localProxyPort;
-      initialSettings.proxySettings = ProxySettings(
-        proxyRules: '127.0.0.1:$proxyPort',
-      );
-    }
+    // if (_vpnManager.activeConfig != null) {
+    //   final proxyPort = _vpnManager.activeConfig!.localProxyPort;
+    //   initialSettings.proxySettings = ProxySettings(
+    //     proxyRules: [ProxyRule(url: '127.0.0.1:$proxyPort')],
+    //   );
+    // }
 
     return InAppWebView(
       keepAlive: widget.webViewModel.keepAlive,

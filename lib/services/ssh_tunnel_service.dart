@@ -29,7 +29,7 @@ class SshTunnelService {
             ? () => credential
             : null,
         identities: config.authType == AuthType.privateKey
-            ? [SSHKeyPair.fromPem(credential)]
+            ? SSHKeyPair.fromPem(credential)
             : null,
       );
 

@@ -76,6 +76,9 @@ class _WebViewTabState extends State<WebViewTab> with WidgetsBindingObserver {
     _httpAuthPasswordController.dispose();
 
     _focusNode.dispose();
+    
+    _vpnManager.disconnect();
+    _vpnManager.dispose();
 
     WidgetsBinding.instance.removeObserver(this);
 

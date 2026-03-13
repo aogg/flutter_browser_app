@@ -92,6 +92,7 @@ class VpnManagerService {
   }
 
   void dispose() {
+    disconnect();
     _sshService.dispose();
   }
 }

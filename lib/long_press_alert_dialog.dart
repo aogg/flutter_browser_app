@@ -74,6 +74,7 @@ class _LongPressAlertDialogState extends State<LongPressAlertDialog> {
         _buildLinkPreview(),
         const Divider(),
         _buildOpenNewTab(),
+        _buildOpenInBackgroundTab(),
         _buildOpenNewIncognitoTab(),
         _buildCopyAddressLink(),
         _buildShareLink(),
@@ -189,6 +190,26 @@ class _LongPressAlertDialogState extends State<LongPressAlertDialog> {
           webViewModel:
               WebViewModel(url: widget.requestFocusNodeHrefResult?.url),
         ));
+        Navigator.pop(context);
+      },
+    );
+  }
+
+  Widget _buildOpenInBackgroundTab() {
+    final windowModel = Provider.of<WindowModel>(context, listen: false);
+
+    return ListTile(
+      title: const Text("Open in background tab"),
+      onTap: () {
+        final currentIndex = windowModel.getCurrentTabIndex();
+        windowModel.addTab(WebViewTab(
+          key: GlobalKey(),
+          webViewModel:
+              WebViewModel(url: widget.requestFocusNodeHrefResult?.url),
+        ));
+        if (currentIndex >= 0) {
+          windowModel.showTab(currentIndex);
+        }
         Navigator.pop(context);
       },
     );

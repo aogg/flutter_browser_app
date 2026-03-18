@@ -12,5 +12,14 @@
             },
             "problemMatcher": []
         },
+        {
+            "label": "运行 Flutter (Windows) - Clean",
+            "type": "shell",
+            "command": "${workspaceFolder}\\bin\\start-win-by-clean.bat",
+            "windows": {
+                "command": "${workspaceFolder}\\bin\\start-win-by-clean.bat"
+            },
+            "problemMatcher": []
+        }
     ]
 }

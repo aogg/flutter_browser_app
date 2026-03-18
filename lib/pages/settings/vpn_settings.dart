@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import '../../models/vpn_config_model.dart';
 import '../../services/vpn_manager_service.dart';
 import '../../services/ssh_tunnel_service.dart';

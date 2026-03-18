@@ -245,8 +245,33 @@ class _DesktopAppBarState extends State<DesktopAppBar> {
               ))),
       !widget.showTabs
           ? null
-          : OpenTabsViewer(
-              webViewTabs: windowModel.webViewTabs,
+          : Row(
+              children: [
+                Container(
+                  margin: const EdgeInsets.only(right: 8),
+                  child: Material(
+                    color: Colors.blue,
+                    borderRadius: BorderRadius.circular(12),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () {
+                        final browserModel = Provider.of<BrowserModel>(context, listen: false);
+                        browserModel.showTabScroller = true;
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        child: Text(
+                          '${windowModel.webViewTabs.length} tabs',
+                          style: const TextStyle(color: Colors.white, fontSize: 12),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                OpenTabsViewer(
+                  webViewTabs: windowModel.webViewTabs,
+                ),
+              ],
             ),
     ].whereNotNull().toList();
 

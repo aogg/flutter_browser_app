@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 enum AuthType { password, privateKey }
 
 class VpnConfig {
